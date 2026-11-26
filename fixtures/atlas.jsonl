@@ -1,0 +1,23 @@
+{"id":"contract-1","op":"contract","args":{"operation":"atlas","revision":1,"scope":"print-atlas","ttl":10,"effects":{"overlay":"required","invalidate":"advisory","notify":"advisory"},"aliases":{"harbor-old":"harbor"}}}
+{"id":"board","op":"profile","args":{"name":"board","operation":"atlas","revision":1,"mode":"all_receipts","publisher":"atlas-desk","audience":"print-board","approved_by":"print-board"}}
+{"id":"desk","op":"profile","args":{"name":"desk","operation":"atlas","revision":1,"mode":"provisional_receipt","publisher":"atlas-desk","audience":"operator-desk","approved_by":"operator-desk"}}
+{"id":"harbor-job","op":"submit","args":{"tenant":"blue","operation":"atlas","client_key":"req-a","body":{"artifact":" HARBOR-OLD ","edition":3,"sheets":["S2","S1","s1"],"trace":"first"}}}
+{"id":"follower","op":"submit","args":{"tenant":"blue","operation":"atlas","client_key":"req-b","body":{"artifact":"harbor","edition":3,"sheets":["s1","s2"],"trace":"second"}}}
+{"id":"plan","op":"plan","args":{"request_id":"harbor-job"}}
+{"id":"overlay-lost","op":"send","args":{"request_id":"harbor-job","effect":"overlay","fault":"lose_ack"}}
+{"id":"invalidation-timeout","op":"send","args":{"request_id":"harbor-job","effect":"invalidate","fault":"timeout_before"}}
+{"id":"overlay-recover","op":"reconcile","args":{"request_id":"harbor-job","effect":"overlay"}}
+{"id":"invalidation-check","op":"reconcile","args":{"request_id":"harbor-job","effect":"invalidate"}}
+{"id":"strict-partial","op":"respond","args":{"request_id":"harbor-job","name":"board","audience":"print-board"}}
+{"id":"desk-partial","op":"respond","args":{"request_id":"harbor-job","name":"desk","audience":"operator-desk"}}
+{"id":"deadline","op":"advance","args":{"tick":10}}
+{"id":"unsafe-cleanup","op":"retire","args":{"request_id":"harbor-job"}}
+{"id":"overlay-duplicate","op":"send","args":{"request_id":"harbor-job","effect":"overlay","fault":"reject"}}
+{"id":"invalidation-retry","op":"send","args":{"request_id":"harbor-job","effect":"invalidate"}}
+{"id":"invalidation-recover","op":"reconcile","args":{"request_id":"harbor-job","effect":"invalidate"}}
+{"id":"notice-reject","op":"send","args":{"request_id":"harbor-job","effect":"notify","fault":"reject"}}
+{"id":"notice-recover","op":"reconcile","args":{"request_id":"harbor-job","effect":"notify"}}
+{"id":"strict-final","op":"respond","args":{"request_id":"harbor-job","name":"board","audience":"print-board"}}
+{"id":"safe-cleanup","op":"retire","args":{"request_id":"harbor-job"}}
+{"id":"old-key","op":"submit","args":{"tenant":"blue","operation":"atlas","client_key":"req-b","body":{"artifact":"harbor","edition":3,"sheets":["s1","s2"]}}}
+{"id":"fresh-key","op":"submit","args":{"tenant":"blue","operation":"atlas","client_key":"req-c","body":{"artifact":"harbor","edition":3,"sheets":["s1","s2"]}}}
