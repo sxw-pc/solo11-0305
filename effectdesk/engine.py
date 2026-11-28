@@ -4,11 +4,12 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from . import effects, identity, responses
+from . import effects, identity, impressions, responses
 from .store import ContractError, connect, dump, one, rows, snapshot, token, transaction
 
 
 OPERATIONS = {
+    "impression": impressions.impression, "plate": impressions.plate,
     "contract": identity.install, "submit": identity.submit,
     "plan": effects.plan, "send": effects.simulate, "reconcile": effects.reconcile,
     "profile": responses.profile, "respond": responses.respond,

@@ -90,6 +90,11 @@ CREATE TABLE IF NOT EXISTS retirements (
     request_id TEXT PRIMARY KEY REFERENCES requests(request_id),
     retired_at INTEGER NOT NULL, terminal_digest TEXT NOT NULL, purged INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS impression_runs (
+    seq INTEGER PRIMARY KEY, run TEXT UNIQUE NOT NULL, tenant TEXT NOT NULL,
+    request_id TEXT NOT NULL UNIQUE REFERENCES requests(request_id), sheet_set TEXT NOT NULL,
+    pigment TEXT NOT NULL, receipt TEXT NOT NULL, pages TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS clock (slot INTEGER PRIMARY KEY CHECK(slot=1), tick INTEGER NOT NULL);
 INSERT OR IGNORE INTO clock VALUES (1,0);
 """
@@ -100,11 +105,11 @@ def connect(path):
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version not in (0, 1):
+    if version not in (0, 1, 2):
         db.close()
         raise ContractError(f"unsupported database version {version}")
-    if version == 0:
-        db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + "\nPRAGMA user_version=1; COMMIT;")
+    if version < 2:
+        db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + "\nPRAGMA user_version=2; COMMIT;")
     return db
 
 

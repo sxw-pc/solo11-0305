@@ -13,12 +13,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Receipt-backed idempotent artifact requests")
     parser.add_argument("--db", required=True)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("identity", "effects", "responses"):
+    for name in ("identity", "effects", "responses", "impressions"):
         command = commands.add_parser(name)
         command.add_argument("id")
         command.add_argument("operation", choices={
             "identity": ("contract", "submit"), "effects": ("plan", "send", "reconcile"),
             "responses": ("profile", "respond", "advance", "retire"),
+            "impressions": ("impression", "plate"),
         }[name])
         command.add_argument("args", help="JSON object with operation arguments")
     commands.add_parser("demo")

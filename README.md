@@ -37,3 +37,7 @@ python -B -m unittest discover -s tests -v
 每条输入行包含 `id`、`op`、`args`。同 ID 同内容保持幂等，同 ID 异内容拒绝。批量输入逐条提交，恢复时重复送入同一个文件即可。`audit` 在新 SQLite 文件中只按原始输入顺序运行，核对每个历史结果及全部业务表。`snapshot` 可用于查看业务投影。
 
 模拟器与中间件的证据分属数据表，调用用不同事务模拟崩溃间隔，数据库仍为单机单文件。角色名和逻辑时间由合成输入声明。此清理仅清除活跃投影，收据与原始审计日志均保留，所以不能视为物理数据销毁。运行范围为图册变更请求的中间件幂等及收据，业务处理止于外部副作用的终态反馈。
+
+## 实际叠印层
+
+`impressions ID impression JSON` 用 `request_id`、`sheet_set` 和 `pigment` 记录已取得本地收据的叠印。`impressions ID plate JSON` 用 `tenant` 和 `sheet_set` 读取该租户实际已经叠上的各页印层。
