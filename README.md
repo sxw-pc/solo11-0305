@@ -41,3 +41,11 @@ python -B -m unittest discover -s tests -v
 ## 实际叠印层
 
 `impressions ID impression JSON` 用 `request_id`、`sheet_set` 和 `pigment` 记录已取得本地收据的叠印。`impressions ID plate JSON` 用 `tenant` 和 `sheet_set` 读取该租户实际已经叠上的各页印层。
+
+## 暗房用灯方案
+
+`Platen`（`effectdesk/exposure.py`）是持久化灯架：`mount` 从真实印次上架两格底片，架上最多三块未显影实物；`configure` 安装一次性档片的透光档，档片柜最多五张，重配已有档不占新槽。`pulse` 在一个事务内按档片对架上所有未显影板同时累加剂量并把档片置为耗尽，已显影离架的板不再收到任何剂量；档片耗尽后即使重开库、合法重配其透光值也不能再闪，原剂量不可改变。`preview` 是同一套规则的只读投影，不耗档、不改剂量。
+
+`Developer`（`effectdesk/develop.py`）的 `develop` 只在两格实际累计剂量各自落在允差内时签出实物并把板拿离灯架，总剂量相同不能替代分格验收，也不能从另一块板借剂量或凭预演结果签出；`inspect` 是其只读预检，不出显影证。`LampPlan` 把显影单编成档片序列：`rehearsal` 基于真实持久状态在内存里逐档预演整串闪光（不花档、不出证），`feasible` 判断目标板能否实签，`execute` 再按同一序列真闪并实签。
+
+四张档 A、B、C、D 无法同时兑现两单：穷举所有档片子集，只有 `C、D` 能把 X 做到 `(2,2)`，只有 `A、B` 能把 Y 做到 `(2,2)`，两者互斥，需工头独立批准优先制。已签出的板凭新档（如 E）再显影另一块板时，原显影证与冻结剂量保持不变，未交板沿用其此前实际累积的剂量继续累加。
