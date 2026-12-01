@@ -1,5 +1,6 @@
 """Keep a versioned mapping from drum marks to physical proof density."""
 
+import json
 import sqlite3
 from contextlib import closing
 
@@ -23,3 +24,9 @@ class ToneDrum:
                 if revision != latest + 1:
                     raise ContractError('drum revisions must be consecutive')
                 db.execute('INSERT INTO drum VALUES (?,?)', (revision, dump(marks)))
+
+    def current(self):
+        """Read the actually mounted calibration: the newest fitted revision."""
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute('SELECT revision,marks FROM drum ORDER BY revision DESC LIMIT 1').fetchone()
+        return None if row is None else {'revision': row[0], 'marks': json.loads(row[1])}
