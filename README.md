@@ -41,3 +41,18 @@ python -B -m unittest discover -s tests -v
 ## 实际叠印层
 
 `impressions ID impression JSON` 用 `request_id`、`sheet_set` 和 `pigment` 记录已取得本地收据的叠印。`impressions ID plate JSON` 用 `tenant` 和 `sheet_set` 读取该租户实际已经叠上的各页印层。
+
+## 整帖装订承诺与准入
+
+`effectdesk/signatures.py` 把已完成印次实收为不可拆的整帖：`Signatures.stage(name, impression_db, run, leaves)` 核对印次收据与双面页全集后入架，`available()`/`claimable()` 辨别其时仍在架（`used=0`）的可领整帖；架上同时至多四份实物帖（`MAX_ON_RACK=4`，装走的原帖保留行与收据但不再占架）。整帖只有两种合法方向：`orient_whole_signature(leaves, False)` 原样，`orient_whole_signature(leaves, True)` 先倒转叶序再翻每一叶（如 `[[p6,p5],[p4,p3]]` → `[[p3,p4],[p5,p6]]`）；不存在逐叶翻向而保留叶序的方向。
+
+`effectdesk/binding.py` 的 `Bindery.bind(name, outer, inner, arrangement, target)` 仍在一个 `BEGIN IMMEDIATE` 事务里真实领走两帖（仅 `used=0` 可开）、按 `nest`（外包中插）或 `series`（先外后内顺读）产出阅读并与工单目标验收，成功后写入 `bound` 并把两帖置 `used=1`。
+
+新增装订承诺与实作入口：
+
+- `BindingOrder(name, target, arrangement, approved_by=None)`（别名 `WorkOrder`/`Commitment`）是一份工单承诺，`arrangement` 是该工单唯一准许的装法；也接受同形状 dict。
+- `Bindery.commit_order(order)` 持久化承诺到 `work_orders`，同一工位只允许一份 `committed` 当前工单，完结后才可开新单；`current_order()`/`order_record(name)`/`orders()` 可查，冷开后仍在。
+- `Bindery.precheck(order)`（别名 `admit`/`preview`，布尔探针 `can_fulfill`）是只读预检：只枚举架上两个不同实物帖与两种整帖方向、只按工单准许的装法组装，返回含所选 `[name, turned]` 与印次收据的计划；无合法实物实现即抛 `ContractError`，不写任何表、不消耗实物。
+- `Bindery.fulfill(order)` 或 `Bindery.fulfill(name=...)`（别名 `execute`/`dispatch`/`bind_order`）先预检挑帖，再用所选两帖调用真实 `bind` 领走原件并验收，最后把承诺记为 `fulfilled`。预检后若原件已被另一工单占用，`bind` 会以 `signature is not available` 拒绝，已消耗的帖不能被借去再装另一件。
+
+`tests/test_binding_admission.py` 按 O/I/J 页序、两类装订单争用同一架料、两份同初态库各走一条、冷开后 O2/J/I2 新印次接力与四份在架/一份当前工单限制逐条验收；`python -B -m unittest discover -s tests -v` 全部通过。
